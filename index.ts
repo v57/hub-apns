@@ -48,7 +48,7 @@ try {
 } catch {
   console.log('keys.json file not found')
 }
-new Service()
+new Service({ name: 'Apple Push Notifications', icon: { symbol: 'app.badge.fill', text: 'APN' } })
   .post('apns/send', async (body: SendRequest) => {
     let client = clients.get(body.service)
     if (!client) throw 'notification service not found'
