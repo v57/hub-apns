@@ -1,5 +1,6 @@
 import { ApnsClient, Notification, type NotificationOptions } from 'apns2'
 import { Service } from 'hub-service'
+import { access } from './access'
 
 interface Key {
   name: string
@@ -53,7 +54,7 @@ new Service({ name: 'Apple Push Notifications', icon: { symbol: 'app.badge.fill'
     let client = clients.get(body.service)
     if (!client) throw 'notification service not found'
     await client.send(new Notification(body.body.token, body.body))
-  })
+  }, access['apns/send'])
   .post('apns/send/many', async (body: SendManyRequest) => {
     let client = clients.get(body.service)
     if (!client) throw 'notification service not found'
@@ -66,5 +67,5 @@ new Service({ name: 'Apple Push Notifications', icon: { symbol: 'app.badge.fill'
     }
     if (!notifications.length) return
     await client.sendMany(notifications)
-  })
+  }, access['apns/send/many'])
   .start()
