@@ -33,8 +33,8 @@ await service.send('apns/send', request)
 ```
 ## Send multiple push notifications
 ```ts
-const request: SendRequest[]
-await service.send('apns/send/many', request)
+const request: SendManyRequest
+const results: { token: string; sent: boolean; reason?: string; status?: number }[] = await service.send('apns/send/many', request)
 ```
 ## Types
 
@@ -124,18 +124,19 @@ protocol, `Docs/Devices/protocol.md` section 15 in the Hub workspace).
 | Path | Kind | Title | Takes | Returns |
 | --- | --- | --- | --- | --- |
 | `apns/send` | post | Send a push notification | `{ service, body: Notification }` | nothing |
-| `apns/send/many` | post | Send push notifications | `{ service, body: Notification[] }` | nothing |
+| `apns/send/many` | post | Send push notifications | `{ service, body: Notification[] }` | one `{ token, sent, reason?, status? }` per notification, in order |
 
 - `service` is a target, `"<name>/prod"` or `"<name>/dev"`, where `<name>` is a key's `name` in `keys.json`.
 - `Notification` is what the `apns2` package takes: `token` (the device token, hex; required) plus optional `type`
   (`alert`, `background`, `voip`, `liveactivity`, ...), `alert` (text, or `{ title, subtitle?, body }`), `badge`,
   `sound`, `category`, `data` (custom keys), `contentAvailable`, `mutableContent`, `priority` (1, 5 or 10), `topic`,
   `collapseId`, `threadId`, `expiration` and `aps` (extra `aps` keys). See [Types](#types).
-- `apns/send/many` sends the first notification only when a device token appears twice, and does nothing for an empty
-  list.
+- `apns/send/many` sends the first notification only when a device token appears twice (the others answer
+  `sent: false, reason: "DuplicateToken"`), and answers `[]` for an empty list.
 - Both fail with `notification service not found` when no key has that target. For `apns/send`, a refusal from APNs
-  (for example a bad device token) comes back as the call's error. `apns/send/many` doesn't report refusals of single
-  notifications: it answers nothing either way.
+  (for example a bad device token) comes back as the call's error. `apns/send/many` answers each refusal in that
+  notification's result: `sent: false` with APNs' `reason` (`BadDeviceToken`, `Unregistered`, ...) and HTTP `status`,
+  or the connection error's message. Drop tokens that answer `Unregistered`.
 
 ### Permissions
 
@@ -174,6 +175,7 @@ bun test
   refused while owners and granted callers pass (the hub's grant check is stubbed).
 - `descriptions.test.ts` checks that every registered path and kind is described, and that the schemas stay in the
   subset hub-service accepts (hub-service `docs/api-descriptions.md`).
+- `send.test.ts` checks `apns/send/many`'s results with a stubbed client: refusals, repeated tokens, connection errors.
 
 No test talks to APNs. To try a real send, put a key in `keys.json`, run the service against a local hub, approve it,
 and call `apns/send` with a `<name>/dev` target and a device token from a development build.

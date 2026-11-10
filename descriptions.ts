@@ -58,8 +58,21 @@ export const descriptions: Descriptions = {
     'apns/send/many': {
       title: 'Send push notifications',
       description:
-        'Sends several push notifications with one signing key; a device token that appears twice gets the first notification only. Fails with "notification service not found" when there is no such key. Needs a grant of apns/send/many.',
+        'Sends several push notifications with one signing key and answers one result per notification, in order: sent, or the reason APNs refused it (e.g. BadDeviceToken, Unregistered). A device token that appears twice gets the first notification only, and DuplicateToken for the others. Fails with "notification service not found" when there is no such key. Needs a grant of apns/send/many.',
       inputSchema: { type: 'object', properties: { service: target, body: { type: 'array', items: notification } }, required: ['service', 'body'] },
+      outputSchema: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            token: { type: 'string', description: 'The device token' },
+            sent: { type: 'boolean', description: 'APNs accepted the notification' },
+            reason: { type: 'string', description: 'Why it wasn\'t sent: APNs\' reason, a connection error, or DuplicateToken' },
+            status: { type: 'integer', description: 'APNs\' HTTP status, when it answered' },
+          },
+          required: ['token', 'sent'],
+        },
+      },
       annotations: { openWorldHint: true },
     },
   },
