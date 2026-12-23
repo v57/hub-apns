@@ -2,15 +2,8 @@ import { ApnsClient, Notification } from 'apns2'
 import { Service } from 'hub-service'
 import { access } from './access'
 import { descriptions } from './descriptions'
+import { readKeys, type Key } from './keys'
 import { sendMany, type NotificationBody } from './send'
-
-interface Key {
-  name: string
-  signingKey: string
-  team: string
-  keyId: string
-  defaultTopic: string
-}
 
 let clients = new Map<string, ApnsClient>()
 function addClient(key: Key, production: boolean) {
@@ -21,14 +14,16 @@ function addClient(key: Key, production: boolean) {
     keyId,
     signingKey,
     defaultTopic,
-    requestTimeout: 0,
+    // One notification without an answer held up the reply to its whole `apns/send/many`
+    requestTimeout: 10_000,
     keepAlive: true,
   })
   clients.set(`${name}/${production ? 'prod' : 'dev'}`, client)
 }
 async function loadKeys() {
-  let json: Key[] = await Bun.file('./keys.json').json()
-  json.forEach(key => {
+  const { keys, problems } = readKeys(await Bun.file('./keys.json').json())
+  problems.forEach(problem => console.log(problem))
+  keys.forEach(key => {
     addClient(key, true)
     addClient(key, false)
   })

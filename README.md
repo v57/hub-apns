@@ -133,9 +133,10 @@ protocol, `Docs/Devices/protocol.md` section 15 in the Hub workspace).
   `collapseId`, `threadId`, `expiration` and `aps` (extra `aps` keys). See [Types](#types).
 - `apns/send/many` sends the first notification only when a device token appears twice (the others answer
   `sent: false, reason: "DuplicateToken"`), and answers `[]` for an empty list.
-- Both fail with `notification service not found` when no key has that target. For `apns/send`, a refusal from APNs
+- Both fail with `notification service not found` when no key has that target, also when the key misses a field (the
+  service logs which one at start). For `apns/send`, a refusal from APNs
   (for example a bad device token) comes back as the call's error. `apns/send/many` answers each refusal in that
-  notification's result: `sent: false` with APNs' `reason` (`BadDeviceToken`, `Unregistered`, ...) and HTTP `status`,
+  notification's result (one without an answer for 10 seconds is a failure too): `sent: false` with APNs' `reason` (`BadDeviceToken`, `Unregistered`, ...) and HTTP `status`,
   or the connection error's message. Drop tokens that answer `Unregistered`.
 
 ### Permissions
@@ -175,6 +176,7 @@ bun test
   refused while owners and granted callers pass (the hub's grant check is stubbed).
 - `descriptions.test.ts` checks that every registered path and kind is described, and that the schemas stay in the
   subset hub-service accepts (hub-service `docs/api-descriptions.md`).
+- `keys.test.ts` checks that a key in `keys.json` with a missing field is left out and named.
 - `send.test.ts` checks `apns/send/many`'s results with a stubbed client: refusals, repeated tokens, connection errors.
 
 No test talks to APNs. To try a real send, put a key in `keys.json`, run the service against a local hub, approve it,
